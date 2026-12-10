@@ -4,3 +4,4 @@ __pycache__/
 *.db
 reports/
 W7 - PDF report generator.pdf
+my-report.pdf
