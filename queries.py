@@ -34,6 +34,11 @@ def get_report_data():
     )
     top_7 = cur.fetchall()
     
+    cur.execute(
+        "SELECT * FROM orders ORDER BY created_at DESC"
+    )
+    all_orders = cur.fetchall()
+    
     # Connection close only since we have not did any chnages to the database so there is no need to commit
     con.close()
     
@@ -43,7 +48,7 @@ def get_report_data():
         "top_products": [
             {
             "product": product, 
-            "Revenue": revenue
+            "revenue": revenue
                 }
             # to unpack the product and revenue
             for product, revenue in top_5
@@ -55,6 +60,17 @@ def get_report_data():
             }
             # to unpack date and orders
             for date, orders in top_7
+        ],
+        "all_orders": [
+            {
+                "id": order_id,
+                "customer": customer,
+                "product": product,
+                "amount": amount,
+                "created_at": created_at
+            }
+            # Unpacking loop fo rthe 5 values
+            for order_id, customer, product, amount, created_at in all_orders
         ]
     }
     
