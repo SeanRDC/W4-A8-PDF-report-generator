@@ -2,9 +2,10 @@ from datetime import datetime
 from queries import get_report_data
 from render import render_pdf
 import sqlite3
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 import os
+from pydantic import BaseModel
 
 app = FastAPI()
 
@@ -27,16 +28,37 @@ def init_db():
 # Calling it so it runs automatically when uvicorn loads main.py
 init_db()
 
+# The pydantic basemodel to parse and automatically validate JSON bodies
+class ReportRequest(BaseModel):
+    force: bool = False
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 @app.post("/reports", status_code=201)
-def create_report():
-    data = get_report_data()
+def create_report(response: Response, body: ReportRequest | None = None):
+    force = body.force if body else False
+    
     today = datetime.now().strftime("%Y-%m-%d")
     con = sqlite3.connect("report.db")
     cur = con.cursor()
+    
+    if not force:
+        cur.execute(
+            "SELECT id, path FROM reports WHERE created_at = ? ORDER BY id DESC LIMIT 1", (today,)
+        )
+        existing= cur.fetchone()
+        
+        if existing is not None and os.path.exists(existing[1]):
+            con.close()
+            response.status_code = 200
+            return {
+                "id": existing[0],
+                "file": f"/reports/{existing[0]}/file"
+            }
+    
+    data = get_report_data()
     
     cur.execute(
     " INSERT INTO reports (path, created_at) VALUES (?, ?)", ("", today)
